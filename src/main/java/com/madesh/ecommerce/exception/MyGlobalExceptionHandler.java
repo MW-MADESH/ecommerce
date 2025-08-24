@@ -1,5 +1,6 @@
 package com.madesh.ecommerce.exception;
 
+import com.madesh.ecommerce.dto.APIResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -29,13 +30,13 @@ public class MyGlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleResourceNotFoundException(ResourceNotFoundException ex) {
-        return ex.getMessage();
+    public APIResponse handleResourceNotFoundException(ResourceNotFoundException ex) {
+        return new APIResponse(ex.getMessage(), false);
     }
 
     @ExceptionHandler(APIException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public String handleAPIException(APIException ex) {
-        return ex.getMessage();
+    public APIResponse handleAPIException(APIException ex) {
+        return new APIResponse(ex.getMessage(), false);
     }
 }
