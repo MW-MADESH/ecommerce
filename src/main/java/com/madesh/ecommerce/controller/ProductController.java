@@ -3,58 +3,82 @@ package com.madesh.ecommerce.controller;
 import com.madesh.ecommerce.Service.ProductService;
 import com.madesh.ecommerce.dto.ProductDTO;
 import com.madesh.ecommerce.dto.ProductResponse;
-import com.madesh.ecommerce.model.Product;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import com.madesh.ecommerce.config.AppConstant;
+
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api")
-@Tag(name = "Product", description = "Product management APIs")
+@AllArgsConstructor
 public class ProductController {
+
 
     private final ProductService productService;
 
-    public ProductController(ProductService productService) {
-        this.productService = productService;
-    }
 
-    @Operation(summary = "Add a product to a category", description = "Create a new product under a specific category")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "201", description = "Product created successfully")
-    })
     @PostMapping("/admin/categories/{categoryId}/product")
-    public ResponseEntity<ProductDTO> addProduct(
-            @RequestBody Product product,
-            @Parameter(description = "Category ID", example = "1") @PathVariable Long categoryId) {
-        ProductDTO savedProduct = productService.addProduct(product, categoryId);
-        return new ResponseEntity<>(savedProduct, HttpStatus.CREATED);
+    public ResponseEntity<ProductDTO> addProduct(@Valid @RequestBody ProductDTO productDTO,
+                                                 @PathVariable Long categoryId){
+        ProductDTO savedProductDTO = productService.addProduct(categoryId, productDTO);
+        return new ResponseEntity<>(savedProductDTO, HttpStatus.CREATED);
     }
 
-    @Operation(summary = "Get all products", description = "Retrieve all products")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Successfully retrieved products")
-    })
     @GetMapping("/public/products")
-    public ResponseEntity<ProductResponse> getAllProducts(){
-        ProductResponse productResponse = productService.getAllProducts();
+    public ResponseEntity<ProductResponse> getAllProducts(
+            @RequestParam(name = "pageNumber", defaultValue = AppConstant.DEFAULT_PAGE_NUMBER) Integer pageNumber,
+            @RequestParam(name = "pageSize", defaultValue = AppConstant.DEFAULT_PAGE_SIZE) Integer pageSize,
+            @RequestParam(name = "sortBy", defaultValue = AppConstant.DEFAULT_SORT_PRODUCT_BY) String sortBy,
+            @RequestParam(name = "sortOrder", defaultValue = AppConstant.DEFAULT_SORT_DIR) String sortOrder
+    ){
+        ProductResponse productResponse = productService.getAllProducts(pageNumber, pageSize, sortBy, sortOrder);
         return new ResponseEntity<>(productResponse,HttpStatus.OK);
     }
 
-    @Operation(summary = "Get products by category", description = "Retrieve products for a specific category")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Successfully retrieved products by category"),
-        @ApiResponse(responseCode = "404", description = "Category not found")
-    })
     @GetMapping("/public/categories/{categoryId}/products")
-    public ResponseEntity<ProductResponse> getProductsByCategory(
-            @Parameter(description = "Category ID", example = "1") @PathVariable Long categoryId){
-        ProductResponse productResponse = productService.searchByCategory(categoryId);
+    public ResponseEntity<ProductResponse> getProductsByCategory(@PathVariable Long categoryId,
+                                                                 @RequestParam(name = "pageNumber", defaultValue = AppConstant.DEFAULT_PAGE_NUMBER) Integer pageNumber,
+                                                                 @RequestParam(name = "pageSize", defaultValue = AppConstant.DEFAULT_PAGE_SIZE) Integer pageSize,
+                                                                 @RequestParam(name = "sortBy", defaultValue = AppConstant.DEFAULT_SORT_PRODUCT_BY) String sortBy,
+                                                                 @RequestParam(name = "sortOrder", defaultValue = AppConstant.DEFAULT_SORT_DIR) String sortOrder
+    ){
+        ProductResponse productResponse = productService.searchByCategory(categoryId, pageNumber, pageSize, sortBy, sortOrder);
         return new ResponseEntity<>(productResponse, HttpStatus.OK);
+    }
+
+    @GetMapping("/public/products/keyword/{keyword}")
+    public ResponseEntity<ProductResponse> getProductsByKeyword(@PathVariable String keyword,
+                                                                @RequestParam(name = "pageNumber", defaultValue = AppConstant.DEFAULT_PAGE_NUMBER) Integer pageNumber,
+                                                                @RequestParam(name = "pageSize", defaultValue = AppConstant.DEFAULT_PAGE_SIZE) Integer pageSize,
+                                                                @RequestParam(name = "sortBy", defaultValue = AppConstant.DEFAULT_SORT_PRODUCT_BY) String sortBy,
+                                                                @RequestParam(name = "sortOrder", defaultValue = AppConstant.DEFAULT_SORT_DIR) String sortOrder
+    ){
+        ProductResponse productResponse = productService.searchProductByKeyword(keyword, pageNumber, pageSize, sortBy, sortOrder);
+        return new ResponseEntity<>(productResponse, HttpStatus.FOUND);
+    }
+
+    @PutMapping("/admin/products/{productId}")
+    public ResponseEntity<ProductDTO> updateProduct(@Valid @RequestBody ProductDTO productDTO,
+                                                    @PathVariable Long productId){
+        ProductDTO updatedProductDTO = productService.updateProduct(productId, productDTO);
+        return new ResponseEntity<>(updatedProductDTO, HttpStatus.OK);
+    }
+
+    @DeleteMapping("/admin/products/{productId}")
+    public ResponseEntity<ProductDTO> deleteProduct(@PathVariable Long productId){
+        ProductDTO deletedProduct = productService.deleteProduct(productId);
+        return new ResponseEntity<>(deletedProduct, HttpStatus.OK);
+    }
+
+    @PutMapping("/products/{productId}/image")
+    public ResponseEntity<ProductDTO> updateProductImage(@PathVariable Long productId,
+                                                         @RequestParam("image")MultipartFile image) throws IOException {
+        ProductDTO updatedProduct = productService.updateProductImage(productId, image);
+        return new ResponseEntity<>(updatedProduct, HttpStatus.OK);
     }
 }
